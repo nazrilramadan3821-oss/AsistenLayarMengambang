@@ -48,8 +48,9 @@ class MainActivity : Activity() {
         col.addView(label("Asisten Layar AI", 24f))
         col.addView(
             label(
-                "Asisten AI mengambang di atas layar. Bisa dipindah, diubah ukuran " +
-                    "(tarik ◢), dikecilkan jadi bulatan, dan bisa membuka aplikasi lewat chat."
+                "Maskot CARLEY mengambang di layar. Ketuk maskotnya untuk membuka panel: " +
+                    "daftar aplikasi pilihanmu dan tab Chat dengan AI. Matikan lewat tombol " +
+                    "\"Matikan\" di notifikasi atau tombol Hentikan di bawah."
             )
         )
 
@@ -109,7 +110,12 @@ class MainActivity : Activity() {
                 "Di sana nyalakan \"Aktifkan jendela freeform\" dan \"Paksa aktivitas agar " +
                     "dapat diubah ukurannya\" kalau ada. Di sebagian HP (termasuk banyak vivo) " +
                     "opsi ini tidak ada, jadi aplikasi yang dibuka tetap layar penuh. " +
-                    "Jendela asistennya sendiri tetap mengambang."
+                    "Maskot dan jendela situs web tetap mengambang. Status HP kamu: " +
+                    (if (packageManager.hasSystemFeature("android.software.freeform_window_management")) {
+                        "mendukung jendela mini aplikasi."
+                    } else {
+                        "belum mendukung jendela mini aplikasi (tambahkan sebagai situs web di panel agar tetap mengambang)."
+                    })
             )
         )
 

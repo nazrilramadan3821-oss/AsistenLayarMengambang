@@ -16,6 +16,7 @@
 
     <application
         android:allowBackup="false"
+        android:hardwareAccelerated="true"
         android:label="Asisten Layar AI"
         android:theme="@android:style/Theme.DeviceDefault.Light">
 

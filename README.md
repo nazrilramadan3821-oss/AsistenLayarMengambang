@@ -1,36 +1,38 @@
-# Asisten Layar AI
+# Asisten Layar AI (maskot CARLEY)
 
-Asisten AI yang mengambang di atas layar HP Android.
+Maskot 3D CARLEY mengambang di atas layar HP Android.
 
-- Jendela chat bisa digeser (seret bagian biru di atas).
-- Ukuran bisa diubah (tarik ◢ di pojok kanan bawah).
-- Tombol — mengecilkan jadi bulatan "AI"; ketuk bulatan untuk membuka lagi.
-- Ketik "buka YouTube" dan asisten membuka aplikasinya.
+- Seret maskot untuk memindah. Posisinya diingat.
+- Ketuk maskot untuk membuka panel (maskot tidak hilang). Ketuk lagi untuk menutup panel.
+- Tab **Aplikasi**: daftar pilihanmu. Ketuk + untuk menambah aplikasi terpasang atau situs web. Ketuk untuk membuka, tahan untuk menghapus.
+- Tab **Chat**: ngobrol dengan AI. Maskot bereaksi (berpikir, menjawab). Ketik "buka YouTube" dan AI membuka aplikasinya.
+- Header biru bisa diseret, tarik ◢ untuk mengubah ukuran jendela.
 
 ## Cara bikin APK lewat GitHub
 
-1. Buat file-file ini di repo (di web GitHub: Add file > Create new file, ketik nama dengan `/` untuk membuat folder, tempel isinya, Commit):
-   - `settings.gradle.kts`
-   - `build.gradle.kts`
-   - `gradle.properties`
+1. Taruh file-file ini di repo (struktur folder harus sama):
+   - `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`
    - `app/build.gradle.kts`
    - `app/src/main/AndroidManifest.xml`
+   - `app/src/main/assets/mascot.html`
    - `app/src/main/java/com/asistenlayar/MainActivity.kt`
    - `app/src/main/java/com/asistenlayar/FloatingService.kt`
    - `.github/workflows/build.yml`
-2. Buka tab **Tindakan (Actions)**. Build jalan otomatis setelah commit, atau jalankan manual lewat "Build APK" > Run workflow.
-3. Kalau sudah hijau, buka run-nya, turun ke **Artifacts**, unduh `AsistenLayar-APK`, ekstrak zip-nya.
-4. Pasang `app-debug.apk` di HP (izinkan "pasang dari sumber tidak dikenal").
+2. Buka tab **Tindakan (Actions)**. Build jalan otomatis setelah commit.
+3. Kalau hijau, unduh artifact `AsistenLayar-APK`, ekstrak, pasang `app-debug.apk`.
+4. Setiap build memakai kunci penanda tangan berbeda, jadi **copot dulu aplikasi lama** sebelum memasang yang baru.
 
 ## Cara pakai
 
-1. Buka aplikasi **Asisten Layar AI**.
-2. Isi API key Anthropic (dari console.anthropic.com), tekan langkah 1 dan izinkan "tampil di atas aplikasi lain".
-3. Tekan langkah 2 (Simpan & mulai asisten). Jendela AI muncul mengambang.
+1. Buka aplikasi **Asisten Layar AI**, isi API key Anthropic.
+2. Langkah 1: izinkan "tampil di atas aplikasi lain".
+3. Langkah 2: Simpan & mulai. Maskot muncul di layar.
 
 ## Catatan penting
 
-- **Jendela mini untuk aplikasi lain** (YouTube, WhatsApp, dll.) hanya jalan kalau ROM HP mendukung mode freeform. Di vivo Funtouch OS 11 kemungkinan besar tidak, jadi aplikasi terbuka layar penuh sementara jendela asisten tetap mengambang di atasnya.
-- Setiap pesan dikirim ke API Anthropic, termasuk daftar nama aplikasi terpasang (supaya AI tahu nama aplikasi yang bisa dibuka). API ini berbayar sesuai pemakaian.
-- Aplikasi tidak bekerja di latar belakang saat kamu tidak chat, jadi ringan dan tidak bikin HP panas. Kecilkan jadi bulatan kalau tidak dipakai, atau tutup dengan ✕.
-- Kode ini belum dicoba di-build, jadi kalau Actions gagal, kirim teks error-nya supaya diperbaiki.
+- **Aplikasi terpasang jadi jendela mini** hanya berhasil kalau HP mendukung mode freeform. Di vivo Funtouch OS 11 kemungkinan besar tidak, jadi aplikasi terbuka layar penuh (halaman utama aplikasi menampilkan status dukungan HP-mu).
+- **Situs web** (mis. m.youtube.com) dibuka di jendela milik aplikasi ini, jadi pasti mengambang, bisa digeser dan diubah ukuran. Untuk mengetik di dalamnya, ketuk kolom ketik dua kali (pertama membuat jendela bisa menerima keyboard).
+- Maskot memuat Three.js dari internet. Tanpa internet maskot menampilkan tulisan "Maskot butuh internet".
+- Hemat suhu: animasi maskot dibatasi 15 fps saat diam dan berhenti saat layar mati.
+- Setiap pesan chat dikirim ke API Anthropic bersama daftar nama aplikasi terpasang. API ini berbayar sesuai pemakaian.
+- Kode ini belum dicoba di-build di sini. Kalau Actions gagal, kirim teks error-nya.
