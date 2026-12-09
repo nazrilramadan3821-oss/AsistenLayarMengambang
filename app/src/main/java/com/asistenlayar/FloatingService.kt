@@ -74,7 +74,7 @@ class FloatingService : Service() {
 
     // Maskot
     private var mascotView: View? = null
-    private var mascotWeb: WebView? = null
+    private var mascotWeb: MascotView? = null
     private lateinit var mascotParams: WindowManager.LayoutParams
     private var mascotShown = false
 
@@ -87,8 +87,6 @@ class FloatingService : Service() {
     private lateinit var chatBox: LinearLayout
     private lateinit var chatScroll: ScrollView
     private lateinit var input: EditText
-    private lateinit var tabApps: TextView
-    private lateinit var tabChat: TextView
 
     // Jendela web mengambang
     private val webWindows = mutableListOf<Pair<Win, WebView>>()
@@ -184,7 +182,6 @@ class FloatingService : Service() {
             if (mascotShown) runCatching { wm.removeView(v) }
         }
         mascotShown = false
-        mascotWeb?.destroy()
         mascotWeb = null
         mascotView = null
         super.onDestroy()
@@ -370,38 +367,15 @@ class FloatingService : Service() {
 
     // ---------- Maskot ----------
 
-    @SuppressLint("SetJavaScriptEnabled")
     private fun buildMascotWindow() {
         val dm = resources.displayMetrics
-        mascotParams = overlayParams(dp(84), dp(105)).apply {
-            x = prefs.getInt("mx", dm.widthPixels - dp(96))
-            y = prefs.getInt("my", dm.heightPixels / 3)
+        mascotParams = overlayParams(dp(76), dp(76)).apply {
+            x = prefs.getInt("mx", dm.widthPixels - dp(90)).coerceIn(0, maxOf(0, dm.widthPixels - dp(76)))
+            y = prefs.getInt("my", dm.heightPixels / 3).coerceIn(0, maxOf(0, dm.heightPixels - dp(76)))
         }
 
-        val web = runCatching {
-            WebView(this).apply {
-                setBackgroundColor(Color.TRANSPARENT)
-                isVerticalScrollBarEnabled = false
-                isHorizontalScrollBarEnabled = false
-                settings.javaScriptEnabled = true
-                webViewClient = WebViewClient()
-                val html = assets.open("mascot.html").bufferedReader().use { it.readText() }
-                loadDataWithBaseURL("https://carley.local/", html, "text/html", "utf-8", null)
-            }
-        }.getOrNull()
-
-        val view: View = web ?: TextView(this).apply {
-            text = "AI"
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#2F6FEB"))
-            }
-        }
-        mascotWeb = web
+        val view = MascotView(this)
+        mascotWeb = view
         mascotView = view
 
         makeDraggable(
@@ -416,20 +390,13 @@ class FloatingService : Service() {
     }
 
     private fun setMascotRunning(on: Boolean) {
-        val w = mascotWeb ?: return
-        if (on) {
-            w.onResume()
-            w.resumeTimers()
-        } else {
-            w.onPause()
-            w.pauseTimers()
-        }
+        mascotWeb?.setRunning(on)
     }
 
     private fun setMood(mood: String, label: String) {
         ui.removeCallbacks(toIdle)
         launcher?.title?.text = "CARLEY · $label"
-        mascotWeb?.evaluateJavascript("setState('$mood')", null)
+        mascotWeb?.state = mood
     }
 
     // ---------- Panel ----------
@@ -462,47 +429,27 @@ class FloatingService : Service() {
         appsScroll = ScrollView(this).apply { addView(appsRoot) }
         buildChatView()
 
-        tabApps = tabBtn("Aplikasi") { showTab(0) }
-        tabChat = tabBtn("Chat") { showTab(1) }
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(8), dp(6), dp(8), dp(2))
-            addView(tabApps)
-            addView(tabChat)
-        }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(tabs, lp(MATCH, WRAP))
-        content.addView(launcherBody, lp(MATCH, 0, 1f))
-
+        // Panel hanya berisi ikon aplikasi + tombol tambah. Chat AI disembunyikan di tombol 💬 header.
         val win = makeWindow(
-            "CARLEY · siap",
-            minOf(dp(320), (dm.widthPixels * 0.92).toInt()),
-            minOf(dp(420), (dm.heightPixels * 0.6).toInt()),
-            content, 0, 0,
+            "CARLEY",
+            minOf(dp(270), (dm.widthPixels * 0.9).toInt()),
+            minOf(dp(250), (dm.heightPixels * 0.5).toInt()),
+            launcherBody, 0, 0,
             onClose = { w ->
                 hideKeyboard()
                 hideWin(w)
-            }
+            },
+            extra = listOf("💬" to { showTab(if (currentTab == 0) 1 else 0) })
         )
         launcher = win
         showTab(0)
         return win
     }
 
-    private fun tabBtn(t: String, onClick: () -> Unit) = TextView(this).apply {
-        text = t
-        textSize = 13f
-        setTextColor(Color.WHITE)
-        setPadding(dp(14), dp(6), dp(14), dp(6))
-        setOnClickListener { onClick() }
-    }
-
-    private fun styleTab(tab: TextView, selected: Boolean) {
-        tab.background = if (selected) rounded(Color.parseColor("#2F6FEB"), 12) else null
-        tab.setTextColor(if (selected) Color.WHITE else Color.parseColor("#9FB3C8"))
-    }
+    private var currentTab = 0
 
     private fun showTab(idx: Int) {
+        currentTab = idx
         hideKeyboard()
         launcherBody.removeAllViews()
         if (idx == 0) {
@@ -511,8 +458,6 @@ class FloatingService : Service() {
         } else {
             launcherBody.addView(chatView, FrameLayout.LayoutParams(MATCH, MATCH))
         }
-        styleTab(tabApps, idx == 0)
-        styleTab(tabChat, idx == 1)
     }
 
     private fun hideKeyboard() {
@@ -576,18 +521,8 @@ class FloatingService : Service() {
                 }
             }
         }
-        c.addView(icon, lp(dp(44), dp(44)))
-        c.addView(
-            TextView(this).apply {
-                text = label
-                textSize = 11f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            },
-            lp(MATCH, WRAP).apply { topMargin = dp(4) }
-        )
+        // Hanya logo (tanpa tulisan); nama muncul sebagai toast saat dibuka/dihapus
+        c.addView(icon, lp(dp(48), dp(48)))
         return c
     }
 
@@ -651,25 +586,12 @@ class FloatingService : Service() {
         val cells = mutableListOf<View>()
         entries.forEach { cells.add(entryCell(it)) }
         cells.add(addCell())
-        cells.chunked(3).forEach { chunk ->
+        cells.chunked(4).forEach { chunk ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             chunk.forEach { row.addView(it, lp(0, WRAP, 1f)) }
-            repeat(3 - chunk.size) { row.addView(View(this), lp(0, 1, 1f)) }
+            repeat(4 - chunk.size) { row.addView(View(this), lp(0, 1, 1f)) }
             appsRoot.addView(row, lp(MATCH, WRAP))
         }
-        appsRoot.addView(
-            TextView(this).apply {
-                text = if (entries.isEmpty()) {
-                    "Belum ada aplikasi. Ketuk + untuk menambah."
-                } else {
-                    "Ketuk untuk membuka, tahan untuk menghapus."
-                }
-                textSize = 11f
-                setTextColor(Color.parseColor("#9FB3C8"))
-                setPadding(dp(4), dp(10), dp(4), 0)
-            },
-            lp(MATCH, WRAP)
-        )
     }
 
     private fun showPicker() {

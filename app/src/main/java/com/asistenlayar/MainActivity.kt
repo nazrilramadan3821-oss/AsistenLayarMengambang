@@ -45,7 +45,7 @@ class MainActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
-        col.addView(label("Asisten Layar AI", 24f))
+        col.addView(label("Asisten Layar AI  (versi 5)", 24f))
         col.addView(
             label(
                 "Maskot CARLEY mengambang di layar. Ketuk maskotnya untuk membuka panel: " +
